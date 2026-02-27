@@ -16,6 +16,7 @@ return new class extends Migration
             $table->string('email')->index();
             $table->string('token', 64)->unique();
             $table->timestamp('invited_at');
+            $table->timestamp('accepted_at')->nullable();
             $table->timestamps();
             
             $table->unique(['colocation_id', 'email']);

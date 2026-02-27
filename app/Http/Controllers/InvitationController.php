@@ -71,7 +71,10 @@ class InvitationController extends Controller
     {
         $invitation = Invitation::where('token', $token)
             ->firstOrFail();
-
+        if ($invitation->accepted_at !== null) {
+            return redirect()->route('colocations.index')
+                ->withErrors(['error' => 'Cette invitation a déjà été acceptée.']);
+        }
         // Vérifier si l'utilisateur est connecté
         if (!auth()->check()) {
             // Stocker le token en session pour après la connexion/inscription
@@ -104,7 +107,10 @@ class InvitationController extends Controller
         $invitation->colocation->members()->attach(auth()->id(), [
             'role' => 'member',
             'joined_at' => now(),
+            
         ]);
+        $invitation->accepted_at = now();
+        $invitation->save();
 
         return redirect()->route('colocations.show', $invitation->colocation)
             ->with('success', 'Vous avez rejoint la colocation avec succès !');

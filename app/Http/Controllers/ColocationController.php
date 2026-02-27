@@ -18,7 +18,7 @@ class ColocationController extends Controller
     {
         $user = Auth::user();
 
-        $colocations = $user->colocations()  
+        $colocations = $user->colocations()
             ->withPivot('left_at')
             ->get();
 
@@ -47,13 +47,17 @@ class ColocationController extends Controller
     }
     public function show(Colocation $colocation)
     {
+        if (!$colocation->members()->where('user_id', auth()->id())->wherePivot('left_at', null)->exists()) {
+            return redirect()->route('colocations.index')
+                ->withErrors(['error' => 'Vous n\'êtes pas membre de cette colocation.']);
+        }
         $colocation->load('members');
         $category = $colocation->category()->get();
         $expenses = $colocation->expenses()->get();
         $quiDoitAQui = $colocation->quiDoitAQui()->where('status', 'non paye')->get();
         return view('colocations.show', compact('colocation', 'category', 'expenses', 'quiDoitAQui'));
     }
-   
+
     public function leave(Colocation $colocation)
     {
         $user = Auth::user();
@@ -71,11 +75,11 @@ class ColocationController extends Controller
         $colocation->members()->updateExistingPivot($user->id, [
             'left_at' => now(),
         ]);
-        if($colocation->quiDoitAQui()->where('doit_paye_id', $user->id)->where('status', 'non paye')->exists()){
+        if ($colocation->quiDoitAQui()->where('doit_paye_id', $user->id)->where('status', 'non paye')->exists()) {
             $repetationdDown = $user->reputation - 1;
             $user->reputation = $repetationdDown;
             $user->save();
-        }else{
+        } else {
             $repetationUp = $user->reputation + 1;
             $user->reputation = $repetationUp;
             $user->save();
@@ -92,20 +96,15 @@ class ColocationController extends Controller
         return redirect()->route('colocations.index')
             ->with('success', 'Colocation annulée avec succès !');
     }
-   public function removeMember(Colocation $colocation, User $member)
+    public function removeMember(Colocation $colocation, User $member)
     {
-        $user = Auth::user();
-
-        $colocation->members()->updateExistingPivot($member->id, [
-            'left_at' => now(),
-        ]);
-        if($colocation->quiDoitAQui()->where('doit_paye_id', $member->id)->where('status', 'non paye')->exists()){
-            $allMemberToPay = $colocation->quiDoitAQui()->where('doit_paye_id', $member->id)->where('status', 'non paye');
-            app(QuiDoitAQuiController::class)->addToOwner($colocation->id, $allMemberToPay, $member->id);
-        }else{
-            $repetationUp = $member->reputation + 1;
-            $member->reputation = $repetationUp;
-            $member->save();
+        if ($colocation->quiDoitAQui()->where('doit_paye_id', $member->id)->where('status', 'non paye')->exists()) {
+            $allMemberToPay = $colocation->quiDoitAQui()->where('doit_paye_id', $member->id)->where('status', 'non paye')->get();
+            app(QuiDoitAQuiController::class)->addToOwner($allMemberToPay, $colocation->id);
+            $colocation->members()->updateExistingPivot($member->id, [
+                'left_at' => now(),
+            ]);
+            echo 'dkhlat l if';
         }
         return redirect()->route('colocations.show', $colocation)
             ->with('success', 'Membre supprimé avec succès !');

@@ -403,14 +403,21 @@
                                             </div>
                                             <span class="text-gray-900 dark:text-white">{{ $member->name }}</span>
                                         </div>
-                                        @if($member->pivot->role === 'owner')
+                                        <div class="flex items-center gap-2">
+                                            <div class="text-white">
+                                                {{ $member->reputation }} 
+                                            </div>
+                                            @if($member->pivot->role === 'owner')
                                             <span class="material-symbols-outlined text-yellow-600">crown</span>
                                         @else
-                                            <a href="{{ route('colocations.remove-member', ['colocation' => $colocation->id, 'member' => $member->id]) }}"
-                                                onclick="return confirm('Êtes-vous sûr de vouloir supprimer ce membre ?')">
-                                                <span class="material-symbols-outlined text-red-600">delete</span>
-                                            </a>
+                                            @can('update', $colocation)
+                                                <a href="{{ route('colocations.remove-member', ['colocation' => $colocation, 'member' => $member]) }}"
+                                                    onclick="return confirm('Êtes-vous sûr de vouloir supprimer ce membre ?')">
+                                                    <span class="material-symbols-outlined text-red-600">delete</span>
+                                                </a>
+                                            @endcan
                                         @endif
+                                        </div>
                                     </div>
                                 @endforeach
                             </div>
@@ -442,6 +449,7 @@
                                 </svg>
                                 Retour
                             </a>
+                            @if ($colocation->owner_id !== auth()->id())
                             <form method="POST" action="{{ route('colocations.leave', $colocation->id) }}"
                                 onsubmit="return confirm('Êtes-vous sûr de vouloir quitter cette colocation ?')">
                                 @csrf
@@ -455,12 +463,13 @@
                                     Quitter la colocation
                                 </button>
                             </form>
+                            @endif
                         </div>
                     </div>
                 </div>
             </div>
         </div>
-    </div>
+    </div>  
 
 
     @push('scripts')

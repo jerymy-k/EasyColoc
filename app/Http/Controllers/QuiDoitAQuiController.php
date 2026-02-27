@@ -75,22 +75,34 @@ class QuiDoitAQuiController extends Controller
         }
         return back()->with('success', 'Paiement enregistré avec succès !');
     }
-    public function addToOwner($allMembersToPay , $oldAPyerId){
-        
-        $owner = $colocation->members()->wherePivot('role', 'owner')->first();
-        $oldRecord = QuiDoitAQui::where('colocation_id', $colocationId)
-            ->where('doit_paye_id', $owner->id)
-            ->where('a_user_id', $oldAPyerId)
-            ->first();  
-        if ($oldRecord) {
-            $updateMontant = QuiDoitAQui::where('id', $oldRecord->id)->update(['montant' => $oldRecord->montant + $amount]);
-        } else {
-            $InsertNewRecord = QuiDoitAQui::create([
-                'colocation_id' => $colocationId,
-                'doit_paye_id' => $owner->id,
-                'a_user_id' => $oldAPyerId,
-                'montant' => $amount,
-            ]);
+    public function addToOwner($allMembersToPay, $colocationId)
+    {
+        echo 'dkhlat l function<br>';
+        $colocation = Colocation::find($colocationId);
+        $ownerId = $colocation->members()->wherePivot('role', 'owner')->first()->id;
+        echo 'Owner ID: ' . $ownerId . '<br>';
+        foreach ($allMembersToPay as $memberToPay) {
+            echo 'dkhlat l loop<br>';
+            if($memberToPay->a_user_id == $ownerId){
+                echo "Member is owner";
+                QuiDoitAQui::where('id', $memberToPay->id)->update(['status' => 'paye']);
+                continue;
+            }
+            $oldRecordExist = QuiDoitAQui::where('colocation_id', $memberToPay->colocation_id)
+                ->where('doit_paye_id', $ownerId)
+                ->where('a_user_id', $memberToPay->a_user_id)
+                ->first();
+            if ($oldRecordExist) {
+                QuiDoitAQui::where('id', $oldRecordExist->id)->update(['montant' => $oldRecordExist->montant + $memberToPay->montant]);
+                QuiDoitAQui::where('id', $memberToPay->id)->delete();
+            } else {
+                $InsertNewRecord = QuiDoitAQui::create([
+                    'colocation_id' => $memberToPay->colocation_id,
+                    'doit_paye_id' => $ownerId,
+                    'a_user_id' => $memberToPay->a_user_id,
+                    'montant' => $memberToPay->montant,
+                ]);
+            }
 
         }
     }
